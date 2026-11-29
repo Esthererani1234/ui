@@ -1,9 +1,9 @@
 import { WIRE_AGREEMENT_TEXT } from '../../supabase/functions/_shared/wireAgreement.js';
 
-export const TERMS_VERSION = '2026-10-22-v2';
+export const TERMS_VERSION = '2026-11-29';
 export const POLICY_DATE = 'October 22, 2026';
 
-export const legalPolicies = {
+const previousPolicies = {
   terms: {
     kicker: 'CUSTOMER AGREEMENT', title: 'Terms of Purchase & Use',
     lead: 'The terms for your account, precious-metal purchases, payment, delivery, and selling inquiries with Gold On The Spot LLC.',
@@ -46,3 +46,10 @@ export const legalPolicies = {
     ],
   },
 };
+
+export const previousTerms = previousPolicies.terms;
+export const legalPolicies = {...previousPolicies, terms: {...previousTerms, sections: [
+  ...previousTerms.sections.slice(0,3),
+  ['Card prices and wire transfer discounts', 'The regular merchandise price applies to credit and debit cards. Each priced listing also shows the discounted wire transfer price. Choosing wire transfer applies the displayed discount to merchandise. Shipping and applicable taxes are shown separately. Checkout locks and displays your payment total before you place the order.'],
+  ...previousTerms.sections.slice(3)
+]}};

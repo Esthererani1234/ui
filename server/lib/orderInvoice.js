@@ -36,7 +36,8 @@ export async function createOrderInvoice(order,items){
   }
   y-=8;page.drawLine({start:{x:44,y},end:{x:568,y},thickness:.5,color:rule});y-=22;
  }
- const totals=[['Subtotal',order.subtotal],['Shipping',order.shipping_amount]];
+ const dual=order.spot_snapshot?.dual;
+ const totals=[...(order.payment_method==='wire' && dual ? [['Regular merchandise',dual.regular_subtotal],['Wire transfer discount',-Number(dual.wire_discount)]] : [['Subtotal',order.subtotal]]),['Shipping',order.shipping_amount]];
  for(const [name,key] of [['Insurance','insurance_amount'],['Payment fee','payment_surcharge'],['Tax','tax_amount']])if(order[key]!=null&&Number(order[key])!==0)totals.push([name,order[key]]);
  ensure(totals.length*22+66);y-=4;
  for(const [name,value] of totals){text(name,344,y,10,font,muted);right(money(value),558,y,10);y-=22;}

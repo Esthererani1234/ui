@@ -54,7 +54,7 @@ async function getCatalog() {
 async function getMarket(request) {
   if (marketCache.expires > Date.now()) return marketCache.market;
   try {
-    const response = await fetch(new URL("/api/metals", request.url), { headers: { accept: "application/json" } });
+    const response = await fetch(new URL("/api/metals?pricing=1", request.url), { headers: { accept: "application/json" } });
     if (!response.ok) return marketCache.market;
     const result = await response.json();
     marketCache = { market: result?.metals ? result : null, expires: Date.now() + 30_000 };
@@ -78,15 +78,6 @@ async function getCustomerOrders(request) {
   return Array.isArray(orders) ? orders : [];
 }
 
-function productPrice(product, market) {
-  if (product.price_mode === "fixed") return Number(product.fixed_price || 0);
-  if (product.price_mode === "quote") return null;
-  const spot = Number(market?.metals?.[product.metal]);
-  if (!Number.isFinite(spot)) return null;
-  const base = spot * Number(product.metal_weight_oz || 0);
-  return Math.round((base * (1 + Number(product.premium_percent || 0) / 100) + Number(product.premium_fixed || 0)) * 100) / 100;
-}
-
 function storeContext(products, market, orders, question) {
   const normalized = question.toLowerCase();
   const tokens = normalized.split(/[^a-z0-9]+/).filter((token) => token.length > 2);
@@ -96,11 +87,11 @@ function storeContext(products, market, orders, question) {
       return {
         product,
         score: tokens.reduce((score, token) => score + (haystack.includes(token) ? 1 : 0), 0),
-        price: productPrice(product, market),
+        price: market?.prices?.[product.id],
       };
     })
     .sort((a, b) => {
-      if (/cheapest|lowest price|least expensive/.test(normalized)) return (a.price ?? Number.MAX_VALUE) - (b.price ?? Number.MAX_VALUE);
+      if (/cheapest|lowest price|least expensive/.test(normalized)) return (a.price?.wire ?? Number.MAX_VALUE) - (b.price?.wire ?? Number.MAX_VALUE);
       if (/largest|heaviest|most ounces/.test(normalized)) return Number(b.product.metal_weight_oz || 0) - Number(a.product.metal_weight_oz || 0);
       return b.score - a.score || Number(b.product.inventory_count > 0) - Number(a.product.inventory_count > 0);
     })
@@ -111,7 +102,7 @@ function storeContext(products, market, orders, question) {
       category: product.category,
       weight_troy_oz: Number(product.metal_weight_oz || 0),
       availability: Number(product.inventory_count || 0) > 0 ? "in_stock" : "out_of_stock",
-      current_price_usd: price,
+      payment_prices_usd: price,
       description: String(product.description || "").slice(0, 240),
       path: `/product/${product.slug}`,
     }));
@@ -126,7 +117,7 @@ function storeContext(products, market, orders, question) {
     in_stock_listing_counts: catalogSummary,
     signed_in_order_summaries: orders,
     policies: {
-      pricing: "Product prices are market-linked and securely recalculated at checkout. A displayed price can move with the market.",
+      pricing: "Always state the wire and regular credit / debit prices together for each priced item. Product prices are market-linked and securely recalculated at checkout. A displayed price can move with the market.",
       fulfillment: "Inventory is rechecked at checkout. Orders are reviewed and shipped insured with signature-required delivery.",
       security: "Customers must never send passwords, MFA codes, full card numbers, bank passwords, or other credentials in chat.",
       support: "Complex account, payment, delivery, cancellation, or return issues must be handed to the support center.",

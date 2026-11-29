@@ -1,4 +1,4 @@
-const CACHE_KEY = "gots-market-prices-v1";
+const CACHE_KEY = "gots-market-prices-v2";
 const METALS = ["gold", "silver", "platinum", "palladium"];
 
 let activeRequest = null;
@@ -39,7 +39,7 @@ export function storeCachedMarket(market) {
 export function fetchMarketPrices() {
   if (activeRequest) return activeRequest;
 
-  activeRequest = fetch("/api/metals", {
+  activeRequest = fetch("/api/metals?pricing=1", {
     headers: { accept: "application/json" },
     signal: AbortSignal.timeout(12_000),
   })

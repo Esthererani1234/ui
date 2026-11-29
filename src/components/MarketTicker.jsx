@@ -23,7 +23,7 @@ export default function MarketTicker({ onPrices }) {
 
   useEffect(() => {
     let mounted = true;
-    if (data?.metals) onPrices?.(data.metals);
+    if (data?.metals) onPrices?.({ ...data.metals, prices: data.prices });
     const load = async () => {
       try {
         const next = await fetchMarketPrices();
@@ -31,7 +31,7 @@ export default function MarketTicker({ onPrices }) {
           setData(next);
           setRefreshing(false);
           setError(false);
-          onPrices?.(next.metals);
+          onPrices?.({ ...next.metals, prices: next.prices });
         }
       } catch {
         if (mounted) {

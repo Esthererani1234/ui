@@ -1,6 +1,7 @@
+import DualPrice from "../components/DualPrice";
 import { Link } from "react-router-dom";
 import { Check, ShoppingCart } from "lucide-react";
-import { metalSymbol, money, productPrice } from "../lib/pricing";
+import { metalSymbol, productPrice } from "../lib/pricing";
 import { useCart } from "../state/CartContext";
 import { productImageSrcSet, productImageUrl } from "../lib/productImages";
 import { trackEvent } from "../lib/analytics";
@@ -66,8 +67,7 @@ export default function ProductCard({ product, spot }) {
         <p>{product.short_description}</p>
         <div className="product-price-row">
           <div>
-            <small>{price == null ? "Contact for price" : "Live price"}</small>
-            <strong>{price == null ? "Request quote" : money(price)}</strong>
+            <DualPrice prices={spot?.prices?.[product.id]} unavailable={product.price_mode === "quote" ? "Request quote" : "Updating prices…"} />
           </div>
           <span
             className={product.inventory_count > 0 ? "stock in" : "stock out"}

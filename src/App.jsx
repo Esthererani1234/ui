@@ -1,3 +1,4 @@
+import PricingPreview from "./pages/PricingPreview";
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { recoveryLinkState } from "./lib/authRecovery";
@@ -68,7 +69,7 @@ export default function App() {
           <Route path="shop" element={<ShopPage />} />
           <Route path="product/:slug" element={<ProductPage />} />
           <Route path="cart" element={<CartPage />} />
-          <Route path="checkout" element={<PreviewGate><Guard><CheckoutPage /></Guard></PreviewGate>} />
+          <Route path="checkout" element={__DEPLOYMENT_ENV__ === "preview" ? <PricingPreview/> : <PreviewGate><Guard><CheckoutPage /></Guard></PreviewGate>} />
           <Route path="login" element={<PreviewGate><AuthPage /></PreviewGate>} />
           <Route path="verify-phone" element={<PreviewGate><Guard requireMfa={false}><CustomerMfaPage /></Guard></PreviewGate>} />
           <Route path="account" element={<PreviewGate><Guard><AccountPage /></Guard></PreviewGate>} />

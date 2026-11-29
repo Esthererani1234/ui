@@ -8,15 +8,7 @@ export const money = (value) =>
 
 export const metalSymbol = (metal) => ({ gold: "Au", silver: "Ag", platinum: "Pt", palladium: "Pd" })[metal] || "PM";
 
-export const productPrice = (product, spot) => {
-  if (!product) return null;
-  if (product.price_mode === "fixed") return Number(product.fixed_price || 0);
-  if (product.price_mode === "quote") return null;
-  const metalSpot = Number(spot?.[product.metal]);
-  if (!Number.isFinite(metalSpot)) return null;
-  const base = metalSpot * Number(product.metal_weight_oz || 0);
-  return base * (1 + Number(product.premium_percent || 0) / 100) + Number(product.premium_fixed || 0);
-};
+export const productPrice = (product, spot) => spot?.prices?.[product?.id]?.wire ?? null;
 
 export const spotAdjustmentLabel = (value) => {
   const percent = Number(value || 0);

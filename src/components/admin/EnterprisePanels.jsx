@@ -393,7 +393,7 @@ export function SalesAdminPanel() {
 const storeDefaults = {
   shipping_flat: 35,
   free_shipping_threshold: 5000,
-  card_surcharge_percent: 4,
+  wire_discount_percent: 3.846153846154,
   price_lock_minutes: 10,
   risk_elevated_value: 5000,
   risk_high_value: 10000,
@@ -425,7 +425,7 @@ export function StoreAdminPanel() {
         risk_very_high_value:Number(form.risk_very_high_value),
         shipping_flat: Number(form.shipping_flat),
         free_shipping_threshold: Number(form.free_shipping_threshold),
-        card_surcharge_percent: Number(form.card_surcharge_percent),
+        wire_discount_percent: Number(form.wire_discount_percent),
         price_lock_minutes: Number(form.price_lock_minutes),
         store_announcement: form.store_announcement,
         accepting_orders: Boolean(form.accepting_orders),
@@ -449,7 +449,7 @@ export function StoreAdminPanel() {
         <label>Free shipping threshold ($)<input type="number" min="0" max="1000000" step="0.01" value={form.free_shipping_threshold} onChange={(event) => numberField("free_shipping_threshold", event.target.value)} /></label>
       </div>
       <div className="form-row">
-        <label>Card surcharge (%)<input type="number" min="0" max="10" step="0.1" value={form.card_surcharge_percent} onChange={(event) => numberField("card_surcharge_percent", event.target.value)} /></label>
+        <label>Wire transfer discount (%)<input type="number" min="0" max="99.999999999999" step="any" value={form.wire_discount_percent} onChange={(event) => numberField("wire_discount_percent", event.target.value)} /></label>
         <label>Price lock (minutes)<input type="number" min="1" max="30" step="1" value={form.price_lock_minutes} onChange={(event) => numberField("price_lock_minutes", event.target.value)} /></label>
       </div>
       <div className="form-row">{[["risk_elevated_value","Elevated order value ($)"],["risk_high_value","High order value ($)"],["risk_very_high_value","Very high order value ($)"]].map(([key,label])=><label key={key}>{label}<input type="number" min="1" max="10000000" step="1" value={form[key]} onChange={event=>numberField(key,event.target.value)} /></label>)}</div>

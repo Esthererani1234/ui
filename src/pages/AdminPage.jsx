@@ -1505,6 +1505,7 @@ function OrderDetailModal({ order, onClose, onSave, onReview }) {
           <div className="order-detail-facts">
             <div><span>Customer</span><b>{order.first_name} {order.last_name}</b><small>{order.email}<br />{order.phone}</small></div>
             <div><span>Shipping address</span><b>{address.address_line_1}</b><small>{[address.address_line_2, address.city, address.state, address.postal_code, address.country].filter(Boolean).join(", ")}</small></div>
+            {order.spot_snapshot?.dual && <div><span>Payment pricing</span><b>Regular {money(order.spot_snapshot.dual.regular_subtotal)}</b><small>{order.payment_method==="wire" ? "Wire discount applied" : "Wire discount offered"} {money(order.spot_snapshot.dual.wire_discount)}</small></div>}
             <div><span>Order total</span><b>{money(order.total)}</b><small>{order.payment_method} • {order.payment_status}<br />{order.payment_provider || "No provider"}{order.provider_payment_id ? ` • ${order.provider_payment_id}` : ""}</small></div>
             <div><span>Price lock</span><b>{order.price_locked_until ? new Date(order.price_locked_until).toLocaleString() : "Not recorded"}</b><small>Server-calculated snapshot</small></div>
           </div>

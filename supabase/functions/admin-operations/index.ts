@@ -675,7 +675,7 @@ Deno.serve(async (request: Request) => {
       const reason = cleanText(body?.reason, 1000);
       const shippingFlat = Number(settings.shipping_flat);
       const freeShipping = Number(settings.free_shipping_threshold);
-      const cardSurcharge = Number(settings.card_surcharge_percent);
+      const wireDiscount = typeof settings.wire_discount_percent === "number" ? settings.wire_discount_percent : NaN;
       const priceLock = Number(settings.price_lock_minutes);
       const announcement = cleanText(settings.store_announcement, 160);
       const riskElevated=Number(settings.risk_elevated_value ?? 5000);
@@ -689,8 +689,8 @@ Deno.serve(async (request: Request) => {
         return json(request, { error: "Shipping fee must be from $0 to $10,000" }, 400);
       if (!Number.isFinite(freeShipping) || freeShipping < 0 || freeShipping > 1_000_000)
         return json(request, { error: "Free-shipping threshold is invalid" }, 400);
-      if (!Number.isFinite(cardSurcharge) || cardSurcharge < 0 || cardSurcharge > 10)
-        return json(request, { error: "Card surcharge must be from 0% to 10%" }, 400);
+      if (!Number.isFinite(wireDiscount) || wireDiscount < 0 || wireDiscount >= 100)
+        return json(request, { error: "Wire transfer discount must be at least 0% and below 100%" }, 400);
       if (!Number.isInteger(priceLock) || priceLock < 1 || priceLock > 30)
         return json(request, { error: "Price lock must be from 1 to 30 minutes" }, 400);
       const rows = [
@@ -699,7 +699,7 @@ Deno.serve(async (request: Request) => {
         { key: "risk_very_high_value", value:riskVeryHigh, is_public:false },
         { key: "shipping_flat", value: shippingFlat, is_public: true },
         { key: "free_shipping_threshold", value: freeShipping, is_public: true },
-        { key: "card_surcharge_percent", value: cardSurcharge, is_public: true },
+        { key: "wire_discount_percent", value: wireDiscount, is_public: true },
         { key: "price_lock_minutes", value: priceLock, is_public: true },
         { key: "store_announcement", value: announcement, is_public: true },
         { key: "accepting_orders", value: Boolean(settings.accepting_orders), is_public: true },
@@ -710,7 +710,7 @@ Deno.serve(async (request: Request) => {
         risk_elevated_value:riskElevated, risk_high_value:riskHigh, risk_very_high_value:riskVeryHigh,
         shipping_flat: shippingFlat,
         free_shipping_threshold: freeShipping,
-        card_surcharge_percent: cardSurcharge,
+        wire_discount_percent: wireDiscount,
         price_lock_minutes: priceLock,
         accepting_orders: Boolean(settings.accepting_orders),
         announcement_active: Boolean(announcement),

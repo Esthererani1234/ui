@@ -1,7 +1,7 @@
 import OfficeAddress from '../components/OfficeAddress';
 import { useEffect } from 'react';
 import { Link, useLocation } from "react-router-dom";
-import { legalPolicies, POLICY_DATE, TERMS_VERSION } from '../lib/legalPolicies';
+import { legalPolicies, previousTerms, POLICY_DATE, TERMS_VERSION } from '../lib/legalPolicies';
 import { legacyTerms } from '../lib/legacyTerms';
 import PrivacyChoices from '../components/PrivacyChoices';
 import '../styles/legalPolicies.css';
@@ -13,8 +13,9 @@ const pages = {
 
 export default function InfoPage({ type }) {
   const location = useLocation();
-  const archived = type === 'terms' && new URLSearchParams(location.search).get('version') === '2026-10-22';
-  const page = archived ? legacyTerms : legalPolicies[type] || pages[type] || pages.about;
+  const version = type === "terms" && new URLSearchParams(location.search).get("version");
+  const archived = ["2026-10-22","2026-10-22-v2"].includes(version);
+  const page = archived ? (version === "2026-10-22" ? legacyTerms : previousTerms) : legalPolicies[type] || pages[type] || pages.about;
   const legal = Boolean(legalPolicies[type]);
   const sectionId = title => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
   useEffect(() => {
@@ -23,7 +24,7 @@ export default function InfoPage({ type }) {
     return () => cancelAnimationFrame(frame);
   }, [location.hash, type]);
   return <>
-    <section className="info-hero"><div className="container"><span className="eyebrow">{page.kicker}</span><h1>{page.title}</h1><p>{page.lead}</p>{legal && <p className="policy-meta">Effective {POLICY_DATE}{type === 'terms' && ` · Version ${archived ? '2026-10-22' : TERMS_VERSION}`}</p>}</div></section>
+    <section className="info-hero"><div className="container"><span className="eyebrow">{page.kicker}</span><h1>{page.title}</h1><p>{page.lead}</p>{legal && <p className="policy-meta">Effective {type==='terms' && !archived ? 'November 29, 2026' : POLICY_DATE}{type === 'terms' && ` · Version ${archived ? version : TERMS_VERSION}`}</p>}</div></section>
     <section className="section"><div className={`container prose-layout${legal ? ' policy-layout' : ''}`}>
       <aside><b>GoldOnTheSpot</b><span>Precious metals, priced right.</span><Link to="/terms">Terms of purchase</Link><Link to="/privacy">Privacy & choices</Link><Link to="/shipping">Shipping & insurance</Link><Link to="/support">Customer support →</Link>{legal && <button className="policy-print" type="button" onClick={() => window.print()}>Print / save a copy</button>}</aside>
       <article>

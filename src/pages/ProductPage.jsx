@@ -1,3 +1,4 @@
+import DualPrice from "../components/DualPrice";
 import ProductReviews from '../components/ProductReviews';
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -143,10 +144,7 @@ export default function ProductPage() {
               <h1>{product.name}</h1>
               <p className="detail-lead">{product.description}</p>
               <div className="live-price-box">
-                <span>Current live price</span>
-                <strong>
-                  {price == null ? "Request quote" : money(price)}
-                </strong>
+                <DualPrice prices={spot?.prices?.[product.id]} unavailable={product.price_mode === "quote" ? "Request quote" : "Updating prices…"} />
                 <small>
                   Price refreshes with the {product.metal} market. Final total
                   is recalculated at checkout.

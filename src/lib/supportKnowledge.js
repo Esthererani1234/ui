@@ -13,7 +13,7 @@ export const supportFaqs = [
     id: "payment",
     category: "Payment",
     question: "Which payment methods are available?",
-    answer: "You can request bank wire, ACH, certified check, or a secure card invoice. Wire, ACH, and check have no site surcharge. Card invoice requests currently include the disclosed 4% processing surcharge. Never send card numbers in a support message.",
+    answer: "Credit and debit cards use the displayed regular price. Wire transfer receives the discounted price shown on the listing and at checkout. Available methods are shown at checkout.",
     keywords: ["payment", "pay", "wire", "ach", "check", "card", "credit", "fee", "surcharge"],
     links: [{ label: "Read purchase terms", to: "/terms" }],
   },
@@ -106,7 +106,7 @@ export function getLocalSupportAnswer(message, { products = [], spot = null, sig
     if (!matches.length) return { text: `There are no active ${mentionedMetal} listings right now. Inventory is controlled by the store owner, so check again or open a support request.`, links: [{ label: "Contact support", to: "/support" }] };
     const list = matches.map((product) => {
       const price = productPrice(product, spot);
-      return `${product.name}${price == null ? "" : ` (${money(price)})`}`;
+      return `${product.name}${price == null ? "" : ` (wire ${money(price)}, credit / debit ${money(spot.prices[product.id].regular)})`}`;
     }).join("; ");
     return { text: `Available ${mentionedMetal} listings include: ${list}. Prices shown are live estimates and checkout recalculates them.`, links: [{ label: `Shop ${mentionedMetal}`, to: `/shop?metal=${mentionedMetal}` }] };
   }
@@ -116,7 +116,7 @@ export function getLocalSupportAnswer(message, { products = [], spot = null, sig
     if (!available.length) return { text: "There are no active in-stock listings right now. The store owner controls the live catalog, so check again or contact support.", links: [{ label: "Contact support", to: "/support" }] };
     const list = available.map((product) => {
       const price = productPrice(product, spot);
-      return `${product.name}${price == null ? "" : ` (${money(price)})`}`;
+      return `${product.name}${price == null ? "" : ` (wire ${money(price)}, credit / debit ${money(spot.prices[product.id].regular)})`}`;
     }).join("; ");
     return { text: `Current in-stock listings include: ${list}. Open the catalog for all available products and exact live estimates.`, links: [{ label: "Browse the catalog", to: "/shop" }] };
   }

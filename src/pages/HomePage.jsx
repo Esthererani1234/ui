@@ -1,3 +1,4 @@
+import DualPrice from "../components/DualPrice";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -16,7 +17,7 @@ import {
   readCachedProducts,
 } from "../lib/catalogCache";
 import { productImageSrcSet, productImageUrl } from "../lib/productImages";
-import { metalSymbol, money, productPrice } from "../lib/pricing";
+import { metalSymbol, money } from "../lib/pricing";
 import MarketTicker from "../components/MarketTicker";
 import ProductCard from "../components/ProductCard";
 import '../styles/storefrontPolish.css';
@@ -45,7 +46,6 @@ const buffaloHero = {
 };
 
 function FeaturedHeroProduct({ product, spot, loading }) {
-  const price = productPrice(product, spot);
   const image = product ? product.image_url || product.image_urls?.[0] : buffaloHero.original;
   const useBuffaloPhoto = image === buffaloHero.original;
 
@@ -81,7 +81,7 @@ function FeaturedHeroProduct({ product, spot, loading }) {
         <span>{product ? `${product.metal} · ${product.category}` : "gold · coin"}</span>
         <h2>{product?.name || buffaloHero.name}</h2>
         <div>
-          <p><small>Current price</small><strong>{!product ? (loading ? "Loading…" : "View catalog") : price == null ? "Request quote" : money(price)}</strong></p>
+          <DualPrice prices={spot?.prices?.[product?.id]} unavailable={product?.price_mode === "quote" ? "Request quote" : "Updating prices…"} />
           {product && <em>{product.inventory_count > 0 ? "Available now" : "Currently unavailable"}</em>}
         </div>
       </div>

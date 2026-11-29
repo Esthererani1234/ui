@@ -1,3 +1,4 @@
+import {catalogPrices} from '../server/pricing/catalog.js';
 export const config = { runtime: "edge" };
 
 const METALS = {
@@ -133,7 +134,10 @@ export default async function handler(request) {
       if (Number.isFinite(parsed)) timestamps.push(parsed);
     }
 
+    const url = new URL(request.url);
+    const catalog = url.searchParams.has("pricing") ? await catalogPrices(metals,url) : {};
     return json({
+      ...catalog,
       ok: true,
       metals,
       currency: "USD",

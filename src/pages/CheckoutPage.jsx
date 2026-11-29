@@ -1,3 +1,5 @@
+import PaymentPriceSummary from "../components/PaymentPriceSummary";
+import DualPrice from "../components/DualPrice";
 import {DeliveryAddressCheck,useDeliveryAddress} from '../components/checkout/DeliveryAddressCheck';
 import {addressFields,fillAddressFields,draftAddress} from '../../shared/deliveryAddress.js';
 import {officeAddress} from '../../shared/business.js';
@@ -8,7 +10,6 @@ import { TERMS_VERSION } from '../lib/legalPolicies';
 import '../styles/legalPolicies.css';
 import '../styles/checkoutPromo.css';
 import {invokeFunction} from "../lib/functionRequest.js";
-import {estimateShipping} from "../lib/shipping";
 import {
   forwardRef,
   useCallback,
@@ -40,8 +41,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
-import { readCachedMarket } from "../lib/marketPrices";
-import { metalSymbol, money, productPrice } from "../lib/pricing";
+import { metalSymbol, money } from "../lib/pricing";
 import { useCart } from "../state/CartContext";
 import { useAuth } from "../state/AuthContext";
 import { productImageUrl } from "../lib/productImages";
@@ -53,7 +53,6 @@ import {
 const defaults = {
   shipping_flat: 35,
   free_shipping_threshold: 5000,
-  card_surcharge_percent: 4,
   ach_order_maximum: 25000,
   accepting_orders: true,
   card_order_maximum: CARD_CHARGE_MAXIMUM,
@@ -240,7 +239,6 @@ function ShippingCheckout() {
         .in("key", [
           "shipping_flat",
           "free_shipping_threshold",
-          "card_surcharge_percent",
           "accepting_orders",
           "card_order_maximum",
           "wire_order_maximum",
@@ -454,64 +452,22 @@ function ShippingCheckout() {
     getFreshQuote,
   ]);
 
-  const fallbackEstimate = useMemo(() => {
-    const spot = readCachedMarket()?.metals || null;
-    const subtotal = items.reduce(
-      (sum, item) =>
-        sum + (productPrice(item.product, spot) || 0) * item.quantity,
-      0,
-    );
-    const shipping =
-      estimateShipping(items,subtotal,settings);
-    const cardSurcharge =
-      (subtotal * settings.card_surcharge_percent) / 100;
-    return {
-      subtotal,
-      shipping,
-      card_surcharge: cardSurcharge,
-      wire_total: subtotal + shipping,
-      card_total: subtotal + shipping + cardSurcharge,
-    };
-  }, [items, settings]);
-
   const pickup=orderInfo ? (orderInfo.fulfillment==='pickup'||quote?.shipping_address?.fulfillment==='pickup') : !resumeOrderId && searchParams.get('fulfillment')==='pickup';
   useEffect(()=>{setForm(v=>({...v,agree:false,wireAgree:false}))},[pickup]);
   const deliveryCheck = useDeliveryAddress(draftAddress(form),Boolean(user) && !pickup && !orderInfo && !resumeOrderId);
   const confirmedAddress = deliveryCheck.canonical;
   const deliveryAddress = confirmedAddress || draftAddress(form);
-  const basePricing=quote || fallbackEstimate;
-  const pricing=pickup ? {...basePricing,shipping:0,wire_total:Number(basePricing.subtotal),card_total:Math.round((Number(basePricing.subtotal)+Number(basePricing.card_surcharge))*100)/100}:basePricing;
-  const wireTotal = Number.isFinite(Number(pricing.wire_total))
-    ? Number(pricing.wire_total)
-    : Number(pricing.subtotal || 0) + Number(pricing.shipping || 0);
-  const achFee = Math.round(Number(pricing.subtotal || 0) * 2) / 100;
-  const achTotal = Math.round((wireTotal + achFee) * 100) / 100;
-  const displayedTotal =
-    form.paymentMethod === "card"
-      ? Number(pricing.card_total || 0)
-      : form.paymentMethod === "ach" ? achTotal : wireTotal;
-
-  const cardLimitError = cardLimitMessage(pricing.subtotal,pricing.card_total,settings.card_order_maximum);
+  const dual=quote?.spot_snapshot?.dual;
+  const pricing=(pickup ? quote?.pickup_prices : quote?.delivery_prices) || {};
+  const base=pricing.basis_subtotal;
+  const wireTotal=pricing.wire_total, achTotal=pricing.ach_total;
+  const displayedTotal=form.paymentMethod==="card"?pricing.card_total:form.paymentMethod==="ach"?achTotal:form.paymentMethod==="crypto"?pricing.crypto_total:wireTotal;
+  const cardLimitError=quote ? cardLimitMessage(base,pricing.card_total,settings.card_order_maximum) : "";
   useEffect(()=>{
     if(cardLimitError && paymentConfig.wire && !busy) setForm(current=>current.paymentMethod==="card"?{...current,paymentMethod:"wire",agree:false,wireAgree:false}:current);
   },[cardLimitError,paymentConfig.wire,busy,form.paymentMethod]);
 
-  const displayItems =
-    quote?.line_items ||
-    items.map((item) => {
-      const spot = readCachedMarket()?.metals || null;
-      const unitPrice = productPrice(item.product, spot);
-      return {
-        product_id: item.product.id,
-        product_name: item.product.name,
-        quantity: item.quantity,
-        unit_price: unitPrice,
-        line_total: (unitPrice || 0) * item.quantity,
-        image_url:
-          item.product.image_url || item.product.image_urls?.[0] || null,
-        metal: item.product.metal,
-      };
-    });
+  const displayItems=quote?.line_items || [];
 
   const estimatedUnits = displayItems.reduce(
     (sum, item) => sum + Number(item.quantity || 0),
@@ -1018,7 +974,7 @@ function ShippingCheckout() {
                 title="Credit or debit card"
                 detail={
                   cardLimitError || (paymentConfig.embedded_card
-                    ? `Secure card entry • ${settings.card_surcharge_percent}% processing surcharge • Up to $10,000 in merchandise`
+                    ? `Regular credit / debit card price • Up to $10,000 in merchandise`
                     : "Embedded card entry needs the Stripe publishable key")
                 }
               />
@@ -1032,7 +988,7 @@ function ShippingCheckout() {
                 setForm={setForm}
                 disabled={!paymentConfig.wire}
                 title="Bank wire"
-                detail={`Encrypted instructions • no surcharge • Maximum ${money(settings.wire_order_maximum)}`}
+                detail={`Discounted wire price • Maximum ${money(settings.wire_order_maximum)}`}
               />
               <PaymentOption
                 value="crypto"
@@ -1047,7 +1003,7 @@ function ShippingCheckout() {
             {orderInfo && (
               <div className="form-message">
                 This unpaid order is saved. You can finish by card or switch to
-                bank wire; the card surcharge is removed before wire
+                bank wire; the locked wire price applies before wire
                 instructions are issued.
               </div>
             )}
@@ -1103,7 +1059,7 @@ function ShippingCheckout() {
             <h3 id="wire-agreement-heading">Bank-wire purchase agreement</h3>
             <p>{WIRE_AGREEMENT_TEXT}</p>
             <label className="checkout-check"><input type="checkbox" checked={Boolean(form.wireAgree)} onChange={event => setForm({...form, wireAgree:event.target.checked})} />
-              <span>I have read and agree to this bank-wire agreement, including responsibility for documented market loss if I cancel or do not pay. Wire total: <b>{money(displayedTotal)}</b>.</span>
+              <span>I have read and agree to this bank-wire agreement, including responsibility for documented market loss if I cancel or do not pay. Wire total: <b>{quote ? money(displayedTotal) : "updating…"}</b>.</span>
             </label>
             <small>Bank details and your payment deadline appear after placing the order. A copy is sent to your verified email.</small>
           </section>}
@@ -1118,7 +1074,7 @@ function ShippingCheckout() {
             <span>I agree to the <Link to={`/terms?version=${TERMS_VERSION}`} target="_blank" rel="noopener">Terms of Purchase</Link>. I
             understand this bullion order is a binding purchase obligation
             at the currently displayed locked total of{" "}
-            <b>{money(displayedTotal)}</b>, subject to GoldOnTheSpot
+            <b>{quote ? money(displayedTotal) : "updating…"}</b>, subject to GoldOnTheSpot
             acceptance and the stated payment deadline.</span>
           </label>
 
@@ -1155,7 +1111,7 @@ function ShippingCheckout() {
                 : quoteLoading
                   ? "Locking your price…"
                   : form.paymentMethod === "card"
-                    ? `Pay ${money(displayedTotal)} securely`
+                    ? `Pay ${quote ? money(displayedTotal) : "updating…"} securely`
                     : "Agree & place secure order"}
           </button>
           <p className="secure-submit">
@@ -1212,46 +1168,13 @@ function ShippingCheckout() {
               </div>
               <span>
                 <b>{item.product_name}</b>
-                <small>
-                  {item.quantity} ×{" "}
-                  {item.unit_price == null
-                    ? "—"
-                    : money(item.unit_price)}
-                </small>
+                <small>Quantity {item.quantity}</small>
+                {dual ? <DualPrice prices={{regular:item.unit_price,wire:item.wire_unit}}/> : <small>{money(item.unit_price)} each</small>}
               </span>
-              <strong>
-                {item.line_total == null ? "—" : money(item.line_total)}
-              </strong>
             </div>
           ))}
 
-          <div className="checkout-totals">
-            {pricing.discount_amount>0&&<div><span>Promo · {pricing.promo_code}</span><b>−{money(pricing.discount_amount)}</b></div>}
-            <div>
-              <span>{pricing.discount_amount?'Items after discount':'Locked items'}</span>
-              <b>{money(pricing.subtotal || 0)}</b>
-            </div>
-            <div>
-              <span>{pickup?'Office pickup':'Insured shipping'}</span>
-              <b>
-                {Number(pricing.shipping || 0)
-                  ? money(pricing.shipping)
-                  : "Free"}
-              </b>
-            </div>
-            {form.paymentMethod === "ach" && <div><span>ACH fee (2%)</span><b>{money(achFee)}</b></div>}
-            {form.paymentMethod === "card" &&
-              Number(pricing.card_surcharge || 0) > 0 && (
-                <div>
-                  <span>Card processing</span>
-                  <b>{money(pricing.card_surcharge)}</b>
-                </div>
-              )}
-            <div className="checkout-total">
-              <span>Total</span>
-              <strong>{money(displayedTotal)}</strong>
-            </div>
-          </div>
+          <PaymentPriceSummary quote={quote ? pricing : null} method={form.paymentMethod}/>
 
           <div className="checkout-notice">
             <CheckCircle2 />

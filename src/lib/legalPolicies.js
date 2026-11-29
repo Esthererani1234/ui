@@ -50,6 +50,6 @@ const previousPolicies = {
 export const previousTerms = previousPolicies.terms;
 export const legalPolicies = {...previousPolicies, terms: {...previousTerms, sections: [
   ...previousTerms.sections.slice(0,3),
-  ['Card prices and wire transfer discounts', 'The regular merchandise price applies to credit and debit cards. Each priced listing also shows the discounted wire transfer price. Choosing wire transfer applies the displayed discount to merchandise. Shipping and applicable taxes are shown separately. Checkout locks and displays your payment total before you place the order.'],
+  ['Card prices and wire transfer discounts', 'The regular merchandise price applies to credit and debit cards. Each priced listing also shows the discounted wire transfer price. ACH merchandise is priced 2% above the wire merchandise total, rounded to the nearest cent. Choosing wire transfer applies the displayed discount to merchandise. Shipping and applicable taxes are shown separately. Checkout locks and displays your payment total before you place the order.'],
   ...previousTerms.sections.slice(3)
 ]}};

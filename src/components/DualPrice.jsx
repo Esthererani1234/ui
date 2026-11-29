@@ -6,5 +6,6 @@ export default function DualPrice({ prices, unavailable = "Updating prices…" }
     <strong>{money(prices.wire)}</strong>
     <span className="wire-label">Wire transfer price</span>
     <span className="regular-price">Credit / debit card <b>{money(prices.regular)}</b></span>
+    {prices.ach != null && <span className="regular-price">ACH <b>{money(prices.ach)}</b></span>}
   </span>;
 }

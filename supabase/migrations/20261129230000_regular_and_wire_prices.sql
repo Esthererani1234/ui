@@ -44,11 +44,11 @@ begin
     v_lines:=v_lines||jsonb_build_array(jsonb_build_object(
       'product_id',v_product.id,'sku',v_product.sku,'product_name',v_product.name,'metal',v_product.metal,
       'metal_weight_oz',v_product.metal_weight_oz,'quantity',v_quantity,'unit_price',regular,
-      'wire_unit',wire,'basis_unit',v_unit,'line_total',regular*v_quantity,
+      'ach_unit',round(wire*1.02,2),'wire_unit',wire,'basis_unit',v_unit,'line_total',regular*v_quantity,
       'image_url',coalesce(v_product.image_url,v_product.image_urls[1]),
       'pricing_snapshot',jsonb_build_object('spot',v_spot,'premium_fixed',v_product.premium_fixed,
         'premium_percent',v_product.premium_percent,'price_mode',v_product.price_mode,
-        'regular_unit',regular,'wire_unit',wire,'basis_unit',v_unit)));
+        'regular_unit',regular,'ach_unit',round(wire*1.02,2),'wire_unit',wire,'basis_unit',v_unit)));
   end loop;
   return v_lines;
 end $$;
@@ -71,7 +71,7 @@ create function private.dual_quote_result(q public.checkout_quotes)
 returns jsonb language sql stable set search_path='' as $$
  select (q.spot_snapshot->'dual') || jsonb_build_object('quote_id',q.id,'line_items',q.line_items,'spot_snapshot',q.spot_snapshot,
  'subtotal',q.subtotal,'shipping',q.shipping_amount,'wire_total',q.wire_total,'card_total',q.card_total,'expires_at',q.expires_at,
- 'ach_total',round((q.spot_snapshot->'dual'->>'basis_subtotal')::numeric*1.02,2)+q.shipping_amount,
+ 'ach_total',round((q.spot_snapshot->'dual'->>'wire_subtotal')::numeric*1.02,2)+q.shipping_amount,
  'crypto_total',(q.spot_snapshot->'dual'->>'basis_subtotal')::numeric+q.shipping_amount);
 $$;
 revoke all on function private.dual_lines(jsonb,jsonb,numeric,boolean),private.dual_totals(jsonb,numeric,numeric),private.dual_quote_result(public.checkout_quotes) from public,anon,authenticated;
@@ -168,7 +168,7 @@ begin
   end if;
   prices:=v_quote.spot_snapshot->'dual';
   if prices is not null then
-    v_quote.subtotal:=(prices->>case p_payment_method when 'wire' then 'wire_subtotal' when 'card' then 'regular_subtotal' else 'basis_subtotal' end)::numeric;
+    v_quote.subtotal:=(prices->>case p_payment_method when 'wire' then 'wire_subtotal' when 'ach' then 'wire_subtotal' when 'card' then 'regular_subtotal' else 'basis_subtotal' end)::numeric;
   end if;
   v_surcharge := case when p_payment_method = 'card' and prices is null then v_quote.card_surcharge when p_payment_method = 'ach' then round(v_quote.subtotal * 0.02, 2) else 0 end;
   v_total := round(v_quote.subtotal + v_quote.shipping_amount + v_surcharge, 2);
@@ -197,7 +197,7 @@ begin
     if v_product.inventory_count < v_quantity then raise exception '% does not have enough inventory', v_product.name; end if;
 
     chosen_unit:=case when prices is null then (v_item->>'unit_price')::numeric
-      when p_payment_method='wire' then (v_item->>'wire_unit')::numeric
+      when p_payment_method in ('wire','ach') then (v_item->>'wire_unit')::numeric
       when p_payment_method='card' then (v_item->>'unit_price')::numeric else (v_item->>'basis_unit')::numeric end;
     insert into public.order_items (
       order_id, product_id, sku, product_name, metal, metal_weight_oz,
@@ -341,7 +341,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object(
     'product_id', oi.product_id,
     'product_name', oi.product_name,
-    'quantity', oi.quantity,'wire_unit',oi.pricing_snapshot->'wire_unit','basis_unit',oi.pricing_snapshot->'basis_unit',
+    'quantity', oi.quantity,'ach_unit',round((oi.pricing_snapshot->>'wire_unit')::numeric*1.02,2),'wire_unit',oi.pricing_snapshot->'wire_unit','basis_unit',oi.pricing_snapshot->'basis_unit',
     'unit_price', oi.unit_price,
     'line_total', oi.line_total,
     'image_url', coalesce(p.image_url, p.image_urls[1])

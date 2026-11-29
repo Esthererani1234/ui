@@ -1169,7 +1169,7 @@ function ShippingCheckout() {
               <span>
                 <b>{item.product_name}</b>
                 <small>Quantity {item.quantity}</small>
-                {dual ? <DualPrice prices={{regular:item.unit_price,wire:item.wire_unit}}/> : <small>{money(item.unit_price)} each</small>}
+                {dual ? <DualPrice prices={{regular:item.unit_price,wire:item.wire_unit,ach:item.ach_unit}}/> : <small>{money(item.unit_price)} each</small>}
               </span>
             </div>
           ))}

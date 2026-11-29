@@ -170,7 +170,7 @@ test('dual prices survive locks, method selection, pickup, promo revision, conve
  await db.exec("update products set fixed_price=5000 where id=1");
  const current=()=>scalar('select create_checkout_quote($1,$2,$3)',[U,[{product_id:1,quantity:1}],{}]);
  let q=await current();
- assert.deepEqual([q.subtotal,q.wire_total,q.card_total,q.wire_discount],[5200,5000,5200,200]);
+ assert.deepEqual([q.subtotal,q.wire_total,q.ach_total,q.card_total,q.wire_discount],[5200,5000,5100,5200,200]);
  await db.exec("update app_settings set value='0' where key='wire_discount_percent'");
  const first=await place(q,'card',agreement,'2026-11-29');
  const card=await scalar('select to_jsonb(o) from orders o where id=$1',[first.order_id]);
@@ -184,14 +184,14 @@ test('dual prices survive locks, method selection, pickup, promo revision, conve
  q=await current();assert.deepEqual([q.wire_total,q.card_total],[4940,5200]);
  await db.exec("insert into private.store_promos(code,kind,amount,max_uses,created_by) values('TEST10','percent',10,3,'"+U+"')");
  const discounted=await scalar("select revise_checkout_promo($1,$2,'TEST10')",[U,q.quote_id]);
- assert.equal(discounted.expires_at,q.expires_at);assert.deepEqual([discounted.wire_total,discounted.card_total],[4446,4680]);
+ assert.equal(discounted.expires_at,q.expires_at);assert.deepEqual([discounted.wire_total,discounted.ach_total,discounted.card_total],[4446,4534.92,4680]);
  const restored=await scalar("select revise_checkout_promo($1,$2,'')",[U,discounted.quote_id]);assert.equal(restored.card_total,5200);
  const wire=await place(restored,'wire',agreement,'2026-11-29');
  assert.equal(wire.total,4940);
  const emitted=await scalar("select order_snapshot->'dual' from order_email_outbox where order_id=$1 and event_key='wire_instructions'",[wire.order_id]);
  assert.equal(emitted.wire_discount,260);
  await db.exec("insert into app_settings(key,value) values('ach_order_maximum','25000') on conflict do nothing");
- const q2=await current(),ach=await place(q2,'ach',agreement,'2026-11-29');assert.equal(ach.total,5100);
+ const q2=await current(),ach=await place(q2,'ach',agreement,'2026-11-29');assert.equal(ach.total,5038.8);assert.equal(ach.surcharge,98.8);
  await db.exec("update products set fixed_price=10000 where id=1");
  const cap=await place(await current(),'card',agreement,'2026-11-29');assert.equal(cap.total,10400);
  const refreshed=await scalar('select refresh_card_order_quote($1,$2)',[cap.order_id,{}]);assert.equal(refreshed.card_total,10400);

@@ -16,7 +16,7 @@ export default function PricingPreview(){
     <div className="cart-layout"><div className="cart-items">{items.map(({product,quantity})=><article className="cart-item" key={product.id}>
       <div><h3>{product.name}</h3><small>Quantity {quantity}</small></div><DualPrice prices={response?.prices?.[product.id]}/></article>)}</div>
       <aside className="order-summary"><h2>Order summary</h2>
-      <label>Payment method<select value={method} onChange={e=>setMethod(e.target.value)}><option value="wire">Wire transfer</option><option value="card">Credit / debit card</option></select></label>
+      <label>Payment method<select value={method} onChange={e=>setMethod(e.target.value)}><option value="wire">Wire transfer</option><option value="card">Credit / debit card</option><option value="ach">ACH</option></select></label>
       <label><input type="checkbox" checked={pickup} onChange={e=>setPickup(e.target.checked)}/> Office pickup</label>
       <PaymentPriceSummary method={method} quote={response && {...response.estimate,pickup}}/></aside></div>}
   </div></section>;

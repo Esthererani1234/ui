@@ -1145,8 +1145,8 @@ export default function AdminPage() {
                   </div>
                 </div>
                 <p>
-                  Price = live {editor.metal} spot × pure weight × spot
-                  adjustment.
+                  The wire price uses the store discount on the regular card price.
+                  ACH is 2% above the wire price.
                 </p>
                 <label>
                   Percentage above or below spot

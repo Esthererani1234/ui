@@ -22,9 +22,11 @@ export function cartEstimate(lines, settings, pickup = false) {
   const wire = D.min(sum('wire'),regular);
   const shipping = pickup ? 0 : Math.max(0,...lines.map(row =>
     basis.gte(row.free_shipping_minimum ?? settings.free_shipping_threshold) ? 0 : Number(row.shipping_fee ?? settings.shipping_flat)));
-  return {subtotal:regular.toNumber(),basis_subtotal:basis.toNumber(),wire_subtotal:wire.toNumber(),
+  const ach = round(wire.times('1.02'));
+  return {merchandise:{wire:wire.toNumber(),card:regular.toNumber(),ach:ach.toNumber(),crypto:basis.toNumber()},
+    subtotal:regular.toNumber(),basis_subtotal:basis.toNumber(),wire_subtotal:wire.toNumber(),
     wire_discount:regular.minus(wire).toNumber(),alternative_discount:regular.minus(basis).toNumber(),ach_fee:round(wire.times(".02")).toNumber(),shipping,card_total:regular.plus(shipping).toNumber(),
-    wire_total:wire.plus(shipping).toNumber(),ach_total:wire.plus(round(wire.times('.02'))).plus(shipping).toNumber(),
+    wire_total:wire.plus(shipping).toNumber(),ach_total:ach.plus(shipping).toNumber(),
     crypto_total:basis.plus(shipping).toNumber(),line_items:lines.map(({id,name,quantity,regular,wire,basis})=>({
       product_id:id,product_name:name,quantity,unit_price:regular,wire_unit:wire,basis_unit:basis,line_total:round(new D(regular).times(quantity)).toNumber()
     }))};
@@ -79,7 +81,8 @@ export function paymentViews(quote) {
   const basis=new D(dual?.basis_subtotal ?? quote.subtotal);
   const achFee=round(wire.times('.02'));
   function view(shipping,pickup){
-    return {subtotal:regular.toNumber(),basis_subtotal:basis.toNumber(),wire_discount:Number(dual?.wire_discount ?? regular.minus(wire)),
+    return {merchandise:{wire:wire.toNumber(),card:regular.toNumber(),ach:wire.plus(achFee).toNumber(),crypto:basis.toNumber()},
+      subtotal:regular.toNumber(),basis_subtotal:basis.toNumber(),wire_discount:Number(dual?.wire_discount ?? regular.minus(wire)),
       promo_code:quote.promo_code,shipping:shipping.toNumber(),pickup,wire_total:wire.plus(shipping).toNumber(),
       card_total:regular.plus(shipping).toNumber(),ach_fee:achFee.toNumber(),alternative_discount:regular.minus(basis).toNumber(),
       ach_total:wire.plus(achFee).plus(shipping).toNumber(),crypto_total:basis.plus(shipping).toNumber()};

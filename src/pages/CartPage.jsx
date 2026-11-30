@@ -134,8 +134,28 @@ export default function CartPage() {
         {paymentWasCancelled && <div className="form-message"><b>Payment was not completed.</b> Your items are still in the cart. Resume the same secure payment below or review order {params.get("order")} in your account.</div>}
         {!paymentWasCancelled && recovery && <div className="form-message"><b>Your secure payment is still pending.</b> The cart is saved, and you can resume order {recovery.orderNumber} without creating a duplicate.</div>}
         {!items.length ? <div className="empty-state"><h2>Your cart is empty</h2><p>Explore live-priced coins and bars to begin your order.</p><Link className="button button-dark" to="/shop">Shop bullion</Link></div> : <div className="cart-layout">
-          <div className="cart-items">{items.map(({ product, quantity }) => { const pair=serverCart?.prices?.[product.id]; const image = product.image_url || product.image_urls?.[0]; return <article className="cart-item" key={product.id}><Link className={`cart-thumb ${image ? "has-image" : product.metal}`} to={`/product/${product.slug}`} aria-label={`View ${product.name}`}>{image ? <img src={productImageUrl(image, 180, 78)} alt={product.name} width="180" height="180" loading="lazy" decoding="async" /> : metalSymbol(product.metal)}</Link><div className="cart-item-copy"><span className="product-kicker">{product.metal} • {product.category}</span><Link to={`/product/${product.slug}`}><h3>{product.name}</h3></Link><DualPrice prices={pair}/></div><CartQuantityControl product={product} quantity={quantity} onUpdate={update} /><button type="button" className="icon-button" onClick={() => remove(product.id)} aria-label={`Remove ${product.name}`}><Trash2 /></button></article>; })}</div>
-          <aside className="order-summary"><h2>Order summary</h2><div><span>Insured shipping</span><b>{estimate ? estimate.shipping ? money(estimate.shipping) : "Free" : "Updating…"}</b></div><div className="summary-total"><span>Estimated wire total</span><strong>{estimate ? money(estimate.wire_total) : "—"}</strong></div><div><span>Credit / debit card total</span><b>{estimate ? money(estimate.card_total) : "—"}</b></div><div><span>ACH total</span><b>{estimate ? money(estimate.ach_total) : "—"}</b></div><p><ShieldCheck /> Your 10-minute price lock begins when checkout opens.</p>{estimate ? recovery && user ? <button className="button button-gold full" type="button" onClick={resumePayment} disabled={resumeBusy}>{resumeBusy ? "Opening secure payment…" : "Resume secure payment"}</button> : <Link className="button button-gold full" to={(__DEPLOYMENT_ENV__ === "preview" || user) ? "/checkout" : "/login?return=/checkout"}>{(__DEPLOYMENT_ENV__ === "preview" || user) ? "Proceed to checkout" : "Sign in to checkout"}</Link> : <button className="button button-gold full" disabled>Loading live prices…</button>}{recovery && <Link className="button button-outline full" to={`/account?tab=orders&order=${encodeURIComponent(recovery.orderNumber)}`}>Review pending order</Link>}{resumeError && <small className="form-message error">{resumeError}</small>}<small className="summary-note">Wire transfer receives the displayed discount. ACH bank payments include a 2% fee.</small></aside>
+          <div className="cart-items">{items.map(({ product, quantity }) => { const pair=serverCart?.prices?.[product.id]; const image = product.image_url || product.image_urls?.[0]; return <article className="cart-item" key={product.id}><Link className={`cart-thumb ${image ? "has-image" : product.metal}`} to={`/product/${product.slug}`} aria-label={`View ${product.name}`}>{image ? <img src={productImageUrl(image, 180, 78)} alt={product.name} width="180" height="180" loading="lazy" decoding="async" /> : metalSymbol(product.metal)}</Link><div className="cart-item-copy"><span className="product-kicker">{product.metal} • {product.category}</span><Link to={`/product/${product.slug}`}><h3>{product.name}</h3></Link><DualPrice prices={pair} perUnit /></div><CartQuantityControl product={product} quantity={quantity} onUpdate={update} /><button type="button" className="icon-button" onClick={() => remove(product.id)} aria-label={`Remove ${product.name}`}><Trash2 /></button></article>; })}</div>
+          <aside className="order-summary">
+            <h2>Estimated totals</h2>
+            <dl className="cart-estimates">
+              <div className="wire-total"><dt>Wire transfer</dt><dd>{estimate ? money(estimate.wire_total) : "—"}</dd></div>
+              <div><dt>Credit / debit card</dt><dd>{estimate ? money(estimate.card_total) : "—"}</dd></div>
+              <div><dt>ACH bank payment</dt><dd>{estimate ? money(estimate.ach_total) : "—"}</dd></div>
+              <div className="cart-shipping"><dt>Insured shipping</dt><dd>{estimate ? estimate.shipping ? `${money(estimate.shipping)} included` : "Free" : "—"}</dd></div>
+            </dl>
+            {estimate ? recovery && user ? (
+              <button className="button button-gold full" type="button" onClick={resumePayment} disabled={resumeBusy}>
+                {resumeBusy ? "Opening secure payment…" : "Resume secure payment"}
+              </button>
+            ) : (
+              <Link className="button button-gold full" to={(__DEPLOYMENT_ENV__ === "preview" || user) ? "/checkout" : "/login?return=/checkout"}>
+                {(__DEPLOYMENT_ENV__ === "preview" || user) ? "Proceed to checkout" : "Sign in to checkout"}
+              </Link>
+            ) : <button className="button button-gold full" disabled>Loading live prices…</button>}
+            <p><ShieldCheck /> Prices lock for 10 minutes at checkout.</p>
+            {recovery && <Link className="button button-outline full" to={`/account?tab=orders&order=${encodeURIComponent(recovery.orderNumber)}`}>Review pending order</Link>}
+            {resumeError && <small className="form-message error">{resumeError}</small>}
+          </aside>
         </div>}
       </div></section>
     </>

@@ -1485,3 +1485,12 @@ img { max-width: 100%; display: block; }
 .dual-price .regular-price { font-size: .9rem; font-weight: 500; line-height: 1.35; color: inherit; text-transform: none; letter-spacing: normal; }
 .dual-price .regular-price b { white-space: nowrap; }
 .product-price-row:has(.dual-price) { flex-wrap: wrap; gap: .4rem; }
+
+.home-hero-product-info .dual-price > strong { font-size: clamp(1.25rem, 1.55vw, 1.45rem); line-height: 1.15; color: var(--navy-900); }
+.home-product-grid .dual-price > strong { font-size: clamp(1.15rem, 1.55vw, 1.375rem); }
+.cart-estimates { margin: 0 0 16px; color: var(--navy-900); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.cart-estimates > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; }
+.cart-estimates dd { margin: 0; text-align: right; font-weight: 650; }
+.cart-estimates .wire-total { font-weight: 700; }
+.cart-estimates .wire-total dd { font-size: 1.3rem; }
+.cart-estimates .cart-shipping { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: .82rem; }

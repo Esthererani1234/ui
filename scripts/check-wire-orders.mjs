@@ -166,6 +166,7 @@ test('dual prices survive locks, method selection, pickup, promo revision, conve
    await db.exec(await read('../supabase/migrations/'+f+'.sql'));
  await db.exec("create function public.order_document_state(bigint) returns jsonb language sql as $$select jsonb_build_object('subtotal',o.subtotal) from public.orders o where id=$1$$");
  await db.exec(await read('../supabase/migrations/20261129230000_regular_and_wire_prices.sql'));
+ await db.exec(await read('../supabase/migrations/20261130001500_ach_merchandise_price.sql'));
  assert.equal(await scalar('select total from orders where id=$1',[old.order_id]),String(historic.total)+'.00');
  await db.exec("update products set fixed_price=5000 where id=1");
  const current=()=>scalar('select create_checkout_quote($1,$2,$3)',[U,[{product_id:1,quantity:1}],{}]);
@@ -191,7 +192,14 @@ test('dual prices survive locks, method selection, pickup, promo revision, conve
  const emitted=await scalar("select order_snapshot->'dual' from order_email_outbox where order_id=$1 and event_key='wire_instructions'",[wire.order_id]);
  assert.equal(emitted.wire_discount,260);
  await db.exec("insert into app_settings(key,value) values('ach_order_maximum','25000') on conflict do nothing");
- const q2=await current(),ach=await place(q2,'ach',agreement,'2026-11-29');assert.equal(ach.total,5038.8);assert.equal(ach.surcharge,98.8);
+ const q2=await current(),ach=await place(q2,'ach',agreement,'2026-11-29');
+ assert.deepEqual([ach.total,ach.subtotal,ach.surcharge],[5038.8,5038.8,0]);
+ assert.equal(Number(await scalar('select unit_price from order_items where order_id=$1',[ach.order_id])),5038.8);
+ const promoQuote=await current();
+ const promoAch=await scalar("select revise_checkout_promo($1,$2,'TEST10')",[U,promoQuote.quote_id]);
+ const promoOrder=await place(promoAch,'ach',agreement,'2026-11-29');
+ assert.equal(promoOrder.total,promoAch.ach_total);
+ assert.equal(Number(await scalar('select sum(line_total) from order_items where order_id=$1',[promoOrder.order_id])),promoOrder.subtotal);
  await db.exec("update products set fixed_price=10000 where id=1");
  const cap=await place(await current(),'card',agreement,'2026-11-29');assert.equal(cap.total,10400);
  const refreshed=await scalar('select refresh_card_order_quote($1,$2)',[cap.order_id,{}]);assert.equal(refreshed.card_total,10400);
@@ -202,4 +210,10 @@ test('dual prices survive locks, method selection, pickup, promo revision, conve
  assert.equal(Number((fractional.card_total-fractional.shipping).toFixed(2)),.41);
  const local=await scalar('select place_checkout_order($1,$2,$3,$4,$5,null,$6,$7,null,null)',[U,fractional.quote_id,contact,{...shipping,fulfillment:'pickup',address_line_1:'149 Madison Avenue',postal_code:'10016'},'wire',{accepted:true,version:'2026-11-29'},agreement]);
  assert.equal(local.total,fractional.wire_subtotal);
+ await db.exec('update products set inventory_count=10 where id=1');
+ const small=await scalar('select create_checkout_quote($1,$2,$3)',[U,[{product_id:1,quantity:3}],{}]);
+ const smallAch=await place(small,'ach',agreement,'2026-11-29');
+ assert.equal(smallAch.total,small.ach_total);
+ assert.equal(smallAch.surcharge,0);
+ assert.equal(Number(await scalar('select sum(line_total) from order_items where order_id=$1',[smallAch.order_id])),smallAch.subtotal);
 }));

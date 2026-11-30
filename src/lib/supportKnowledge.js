@@ -13,7 +13,7 @@ export const supportFaqs = [
     id: "payment",
     category: "Payment",
     question: "Which payment methods are available?",
-    answer: "Each listing shows the discounted wire price first, followed by the regular credit and debit card price and the ACH price. ACH costs 2% more than the wire merchandise price. Checkout shows which methods are available for your order.",
+    answer: "Each listing shows the discounted wire price first, followed by the regular credit and debit card price and the ACH price. Checkout shows which methods are available for your order.",
     keywords: ["payment", "pay", "wire", "ach", "check", "card", "credit", "fee", "surcharge"],
     links: [{ label: "Read purchase terms", to: "/terms" }],
   },

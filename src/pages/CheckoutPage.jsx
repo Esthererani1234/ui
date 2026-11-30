@@ -488,7 +488,7 @@ function ShippingCheckout() {
 
   const validate = () => {
     if(form.paymentMethod==="card" && cardLimitError)return cardLimitError;
-    if(form.paymentMethod==="ach" && (!paymentConfig.ach || achTotal > 25000)) return "ACH is unavailable or the total exceeds $25,000 including fees.";
+    if(form.paymentMethod==="ach" && (!paymentConfig.ach || achTotal > 25000)) return "ACH is unavailable or the total exceeds $25,000.";
     if (!orderInfo && displayedTotal > settings[`${form.paymentMethod}_order_maximum`]) {
       return `The ${form.paymentMethod} payment maximum is ${money(settings[`${form.paymentMethod}_order_maximum`])}. Choose another payment method or reduce your order.`;
     }
@@ -972,6 +972,7 @@ function ShippingCheckout() {
                 setForm={setForm}
                 disabled={!paymentConfig.embedded_card || Boolean(cardLimitError)}
                 title="Credit or debit card"
+                total={pricing.card_total}
                 detail={
                   cardLimitError || (paymentConfig.embedded_card
                     ? `Regular credit / debit card price • Up to $10,000 in merchandise`
@@ -981,13 +982,15 @@ function ShippingCheckout() {
               <PaymentOption value="ach" form={form} setForm={setForm}
                 disabled={!paymentConfig.ach || achTotal > 25000 || Boolean(orderInfo)}
                 title="ACH bank payment"
-                detail="2% fee on merchandise • Maximum $25,000 including fee • Payment confirmation takes 4–5 business days" />
+                total={pricing.ach_total}
+                detail="Up to $25,000 per order · Confirms in 4–5 business days" />
               <PaymentOption
                 value="wire"
                 form={form}
                 setForm={setForm}
                 disabled={!paymentConfig.wire}
                 title="Bank wire"
+                total={pricing.wire_total}
                 detail={`Discounted wire price • Maximum ${money(settings.wire_order_maximum)}`}
               />
               <PaymentOption
@@ -1199,6 +1202,7 @@ function PaymentOption({
   setForm,
   title,
   detail,
+  total,
   disabled = false,
 }) {
   return (
@@ -1222,7 +1226,7 @@ function PaymentOption({
         }
       />
       <span>
-        <b>{title}</b>
+        <b>{title}{total != null && ` · ${money(total)}`}</b>
         <small>{detail}</small>
       </span>
     </label>

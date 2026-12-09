@@ -7,6 +7,10 @@ import {documentZip} from '../lib/documentZip.js';
 const bucket='delivery-evidence';
 function checked(r){if(r.error)throw r.error;return r.data}
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
+async function archivedBytes(doc,thermal){
+ if(!thermal)return Buffer.from(doc.pdf,'base64');
+ return renderDeliveryPdf(doc.snapshot,doc.kind,doc.id,doc.created_at,doc.snapshot.receipt,'thermal');
+}
 function send(res,b,name){res.status(200);res.setHeader('Content-Type','application/pdf');res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Content-Disposition','inline; filename="'+name+'.pdf"');res.end(b)}
 export function createOrderDocumentsHandler({authenticate=requireAdmin,database=service,limit=rateLimit}={}){
 return async function handler(req,res){
@@ -21,7 +25,8 @@ return async function handler(req,res){
  const docs=checked(await db.from('order_issued_documents').select('id,kind,created_at').eq('order_id',id).order('created_at',{ascending:false}));
  const logs=checked(await db.from('order_delivery_log').select('id,action,created_at,actor,details').eq('order_id',id).order('id',{ascending:false}));
  return json(res,200,{state,revision,docs,logs});}
- if(action==='archive'){if(!uuid(v.id))bad();const doc=checked(await db.from('order_issued_documents').select('kind,pdf').eq('order_id',id).eq('id',v.id).maybeSingle());if(!doc)bad('Document not found.',404);return send(res,Buffer.from(doc.pdf,'base64'),doc.kind+'-'+v.id)}
+ const thermal=v.paper==='thermal';if(v.paper!==undefined&&!['letter','thermal'].includes(v.paper))bad();
+ if(action==='archive'){if(!uuid(v.id))bad();const doc=checked(await db.from('order_issued_documents').select(thermal?'id,kind,created_at,snapshot':'kind,pdf').eq('order_id',id).eq('id',v.id).maybeSingle());if(!doc)bad('Document not found.',404);return send(res,await archivedBytes(doc,thermal),doc.kind+'-'+v.id+(thermal?'-4x6':''))}
  if(action==='serial'||action==='delivery'){await write(action,action==='serial'?serialInput(v):deliveryInput(v));return json(res,200,{saved:true})}
  const storage=db.storage.from(bucket);
  if(action==='upload'||action==='attach'){
@@ -35,15 +40,16 @@ return async function handler(req,res){
  await write('evidence',{...v,serial:unit?.serial??null});return json(res,200,{saved:true})}
  if(action==='view'){const log=checked(await db.from('order_delivery_log').select('details').eq('id',integer(v.id)).eq('order_id',id).eq('action','evidence').single());return json(res,200,{url:checked(await storage.createSignedUrl(log.details.after.key,60)).signedUrl})}
  if(action!=='issue')bad();
- fields(v,['kind','receipt']);if(!['signed','invoice','packing','ack','all'].includes(v.kind))bad();if(body.revision!==revision)bad('Reload this order before issuing documents.',409);
+ fields(v,['kind','receipt','paper']);if(!['signed','invoice','packing','ack','all'].includes(v.kind))bad();if(body.revision!==revision)bad('Reload this order before issuing documents.',409);
  const stamp=new Date().toISOString(),parts=[];
  for(const kind of v.kind==='all'?['invoice','ack','packing']: [v.kind]){
  const receipt=kind==='signed'?receiptInput(v.receipt):null,docId=randomUUID();
  const bytes=await renderDeliveryPdf(state,kind,docId,stamp,receipt);
- await write('issue',{id:docId,kind,pdf:bytes.toString('base64'),receipt});parts.push(bytes)}
- if(v.kind==='all'){const signed=checked(await db.from('order_issued_documents').select('pdf').eq('order_id',id).eq('kind','signed').order('created_at',{ascending:false}).limit(1));if(signed.length)parts.push(Buffer.from(signed[0].pdf,'base64'));
+ const printBytes=thermal?await renderDeliveryPdf(state,kind,docId,stamp,receipt,'thermal'):bytes;
+ await write('issue',{id:docId,kind,pdf:bytes.toString('base64'),receipt});parts.push(printBytes)}
+ if(v.kind==='all'){const signed=checked(await db.from('order_issued_documents').select(thermal?'id,kind,created_at,snapshot':'pdf').eq('order_id',id).eq('kind','signed').order('created_at',{ascending:false}).limit(1));if(signed.length)parts.push(await archivedBytes(signed[0],thermal));
  const names=['invoice','acknowledgment','packing-slip','signed-acknowledgment'];res.status(200);res.setHeader('Content-Type','application/zip');res.setHeader('Cache-Control','private, no-store');res.setHeader('Content-Disposition','attachment; filename="order-'+id+'.zip"');return res.end(documentZip(parts.map((bytes,i)=>[names[i]+'.pdf',bytes])))}
- return send(res,parts[0],v.kind+'-'+id);
+ return send(res,parts[0],v.kind+'-'+id+(thermal?'-4x6':''));
  }catch(e){securityLog('admin_order_documents',e);const known={'23505':'Serial already assigned or document already saved.','40001':'Order changed. Reload the order and try again.',P3001:'Serial numbers are locked after dispatch, signature or cancellation.',P3002:'Confirmed payment and approved risk review are required.','22023':'Invalid order item or delivery details.'};const msg=known[e.code];return json(res,msg?409:e.status||500,{error:msg||(e.status?e.message:'Could not complete this document request.')})}
 }
 }

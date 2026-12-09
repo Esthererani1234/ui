@@ -67,6 +67,10 @@ test('HTTP document issuance and archive, invoice reuse, ZIP, private media uplo
  assert.deepEqual(await archivedCustomerInvoice(api,2,owner),issued.body);
  assert.equal((await send('issue',{kind:'signed',receipt:{name:'Test',confirmed:true,idChecked:false,condition:'Intact',strokes:[[[0,0],[1,1]]]}},revision)).code,409);
  const all=await send('issue',{kind:'all'},revision);assert.equal(all.headers['content-type'],'application/zip');assert.equal(all.body.readUInt32LE(0),0x04034b50);
+ const archivedLabel=await send('archive',{id:docs[0].id,paper:'thermal'});
+ assert.deepEqual((await PDFDocument.load(archivedLabel.body)).getPage(0).getSize(),{width:288,height:432});
+ const thermalZip=await send('issue',{kind:'all',paper:'thermal'},revision);
+ assert.equal(thermalZip.headers['content-type'],'application/zip');
  const bytes=await readFile(new URL('../server/assets/document-logo.png',import.meta.url));const metadata={size:bytes.length,type:'image/png'};
  const ticket=await send('upload',metadata,revision);assert.equal(ticket.code,200);const key=ticket.body.key;assert.equal(ticket.body.token,'fixture-upload');
  media.set(key,new Blob([Buffer.alloc(bytes.length)]));assert.equal((await send('attach',{...metadata,key},revision)).code,400);
@@ -83,4 +87,17 @@ test('order rows have a direct item relation and no competing serial-table join'
       join pg_constraint b on b.contype='f' and b.conrelid=pk.conrelid and b.confrelid='order_items'::regclass and pk.conkey @> b.conkey
       where pk.contype='p') as competing_bridge`);
  assert.deepEqual(rows,[{direct:true,competing_bridge:false}]);
+});
+
+test('every page uses the selected stock for each document kind',async()=>{
+ const state=await snapshot();state.items=Array(18).fill(state.items[0]);
+ const receipt={name:'Sample recipient',condition:'Intact',strokes:[[[0,0],[1,1]]]};
+ for(const kind of ['invoice','packing','ack','signed']){
+   for(const paper of ['letter','thermal']){
+     const bytes=await renderDeliveryPdf(state,kind,randomUUID(),stamp,kind==='signed'?receipt:null,paper);
+     const pdf=await PDFDocument.load(bytes);
+     assert.ok(pdf.getPageCount()>1);
+     for(const page of pdf.getPages())assert.deepEqual(page.getSize(),paper==='thermal'?{width:288,height:432}:{width:612,height:792});
+   }
+ }
 });

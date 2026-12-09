@@ -14,6 +14,7 @@ function download(blob,name){const url=URL.createObjectURL(blob),el=document.cre
 const localDate=v=>{if(!v)return '';const date=new Date(v);return new Date(date-date.getTimezoneOffset()*60000).toISOString().slice(0,16)};
 export default function OrderDocuments({orderId}){
  const [data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[note,setNote]=useState(''),[tag,setTag]=useState(blank),[line,setLine]=useState(0),[slot,setSlot]=useState(1),[delivery,setDelivery]=useState({}),[photo,setPhoto]=useState(false),[sign,setSign]=useState(false),[pdf,setPdf]=useState(null);
+ const [paper,setPaper]=useState('letter');
  const uploader=useRef(),lock=useRef(false);
  async function refresh(){const r=await request(orderId,'load');setData(r);return r}
  useEffect(()=>{let alive=true;request(orderId,'load').then(r=>{if(alive)setData(r)}).catch(e=>alive&&setError(e.message));return()=>{alive=false}},[orderId]);
@@ -25,7 +26,7 @@ export default function OrderDocuments({orderId}){
  const call=(a,v)=>request(orderId,a,v,data?.revision);
  async function save(a,v){await call(a,v);await refresh();setNote('Saved to this order.')}
  function print(kind,record,receipt){if(lock.current)return;const w=kind==='all'?null:window.open('about:blank','_blank');if(w)w.opener=null;
- return run(async()=>{try{const b=await call(record?'archive':'issue',record?{id:record}:{kind,receipt});const name=(state.order.order_number+'-'+kind+(kind==='all'?'.zip':'.pdf')).replace(/[^\w.-]/g,'-');if(kind==='all')download(b,name);else{const url=URL.createObjectURL(b);setPdf({url,name});if(w&&!w.closed){w.addEventListener('load',()=>{try{w.print()}catch{}},{once:true});w.location.replace(url)}}
+ return run(async()=>{try{const size=paper;const b=await call(record?'archive':'issue',record?{id:record,paper:size}:{kind,receipt,paper:size});const name=(state.order.order_number+'-'+kind+(size==='thermal'?'-4x6':'')+(kind==='all'?'.zip':'.pdf')).replace(/[^\w.-]/g,'-');if(kind==='all')download(b,name);else{const url=URL.createObjectURL(b);setPdf({url,name});if(w&&!w.closed){w.addEventListener('load',()=>{try{w.print()}catch{}},{once:true});w.location.replace(url)}}
  if(receipt)setSign(false);await refresh();setNote('PDF ready. Use the PDF viewer to print or save a copy.')}catch(e){if(w&&!w.closed)w.close();throw e}})}
  function filePicker(isTag){setPhoto(isTag);if(uploader.current){uploader.current.accept=isTag?'image/jpeg,image/png,image/webp':'image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm';uploader.current.click()}}
  async function upload(file){if(!file)return;await run(async()=>{const meta={type:file.type,size:file.size,...(photo?{line:item.id,unit:slot}:{})};const ticket=await call('upload',meta);const {error:e}=await supabase.storage.from('delivery-evidence').uploadToSignedUrl(ticket.key,ticket.token,file,{contentType:file.type,upsert:false});if(e)throw Error('Upload failed. Check your connection and file format.');await save('attach',{...meta,key:ticket.key})})}
@@ -35,6 +36,7 @@ export default function OrderDocuments({orderId}){
  <header><small>ORDER OPERATIONS</small><h3>Documents &amp; Delivery</h3></header>
  {error&&<p role="alert" className="form-message error">{error} {btn('Reload details',()=>run(refresh))}</p>}{note&&<p role="status">{note}</p>}
  {!state?!error&&<p>Loading order documents…</p>:<>
+ <label className="doc-paper">Document print size<select value={paper} disabled={busy} onChange={e=>setPaper(e.target.value)}><option value="letter">Regular · Letter (8½ × 11)</option><option value="thermal">Thermal · 4 × 6 (black and white)</option></select></label>
  <div className="doc-actions">{btn('Print Invoice',()=>print('invoice'))}{btn('Print Delivery Acknowledgment',()=>print('ack'))}{btn('Print Packing Slip',()=>print('packing'))}{btn('Download All PDFs',()=>print('all'))}{btn('Capture Customer Signature',()=>setSign(true))}{btn('Upload Delivery Evidence',()=>filePicker(false))}</div>
  {pdf&&<p><a href={pdf.url} download={pdf.name}>Download last PDF</a></p>}<input hidden ref={uploader} type="file" onChange={e=>{const f=e.target.files?.[0];e.target.value='';upload(f)}}/>
  <details><summary>Product Serial Numbers</summary>{item&&<><div className="doc-grid"><label>Order item<select aria-label="Order item" value={item.id} onChange={e=>{setLine(+e.target.value);setSlot(1)}}>{items.map(i=><option key={i.id} value={i.id}>{i.product_name}</option>)}</select></label><label>Unit<select aria-label="Unit" value={slot} onChange={e=>setSlot(+e.target.value)}>{Array.from({length:item.quantity},(_,n)=><option key={n} value={n+1}>{n+1} of {item.quantity}</option>)}</select></label>

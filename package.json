@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/build-guides.mjs && vite build",
     "preview": "vite preview",
     "check": "npm run check:search && node --test scripts/check-signup.mjs scripts/check-listing-specs.mjs scripts/check-admin-order-tax.mjs scripts/check-bullion-tax-conditions.mjs && npm run check:security && npm run check:emails && npm run check:support && npm run build",
     "check:search": "node scripts/check-product-search.mjs",

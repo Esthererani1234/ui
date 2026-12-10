@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /account
+Disallow: /checkout
+Disallow: /cart
+Disallow: /login
+Disallow: /verify-phone
+Disallow: /selling-centre
+
+Sitemap: https://goldonthespot.com/sitemap.xml

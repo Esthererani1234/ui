@@ -7,3 +7,6 @@ dist/
 
 .verification/
 supabase/.temp/
+
+# Built deployment marker
+public/search-release.txt

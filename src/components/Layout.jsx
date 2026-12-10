@@ -159,7 +159,7 @@ export default function Layout() {
           </div>
           <div><h4>Shop</h4><Link to="/shop?metal=gold">Gold</Link><Link to="/shop?metal=silver">Silver</Link><Link to="/shop?metal=platinum">Platinum</Link><Link to="/shop">All bullion</Link></div>
           <div><h4>Customer care</h4><Link to="/support">Help center</Link><Link to="/shipping">Shipping & insurance</Link><Link to="/account?tab=orders">Order status</Link><a href="mailto:support@goldonthespot.com">Email support</a></div>
-          <div><h4>Company</h4><Link to="/about">About us</Link><Link to="/sell">Sell to us</Link><Link to="/terms">Terms of purchase</Link><Link to="/terms#cancellations-returns-and-refunds">Returns & refunds</Link><Link to="/privacy">Privacy & choices</Link></div>
+          <div><h4>Company</h4><Link to="/about">About us</Link><a href="/guides/index.html">Bullion buyer guides</a><Link to="/sell">Sell to us</Link><Link to="/terms">Terms of purchase</Link><Link to="/terms#cancellations-returns-and-refunds">Returns & refunds</Link><Link to="/privacy">Privacy & choices</Link></div>
         </div>
         <div className="container footer-bottom">
           <span>© 2026 GoldOnTheSpot. All rights reserved.</span>

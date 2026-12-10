@@ -1,0 +1,27 @@
+name: Notify search engines after publication
+on:
+  push:
+    branches: [release/dual-wire-ach-pricing]
+    paths: ['shared/guides.js', 'shared/business.js', 'scripts/build-guides.mjs', 'scripts/submit-indexnow.mjs', 'public/guides/**', 'index.html', 'src/components/Layout.jsx', 'api/sitemap.js', '.github/workflows/search-discovery.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: search-discovery
+  cancel-in-progress: false
+jobs:
+  indexnow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '24'
+      - name: Notify IndexNow of live public pages
+        env:
+          EXPECTED_DEPLOYMENT_SHA: ${{ github.sha }}
+        run: node scripts/submit-indexnow.mjs

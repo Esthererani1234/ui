@@ -130,7 +130,7 @@ export default function CartPage() {
       <div className="page-only-ticker"><MarketTicker /></div>
       <section className="section cart-section"><div className="container narrow">
         <div className="section-heading"><div><span className="eyebrow dark">YOUR ORDER</span><h1>Shopping cart</h1></div><Link to="/shop">Continue shopping →</Link></div>
-        {cartNotice && <div className="form-message">{cartNotice}</div>}
+        {cartNotice && <div role="status" className="form-message">{cartNotice}</div>}
         {paymentWasCancelled && <div className="form-message"><b>Payment was not completed.</b> Your items are still in the cart. Resume the same secure payment below or review order {params.get("order")} in your account.</div>}
         {!paymentWasCancelled && recovery && <div className="form-message"><b>Your secure payment is still pending.</b> The cart is saved, and you can resume order {recovery.orderNumber} without creating a duplicate.</div>}
         {!items.length ? <div className="empty-state"><h2>Your cart is empty</h2><p>Explore live-priced coins and bars to begin your order.</p><Link className="button button-dark" to="/shop">Shop bullion</Link></div> : <div className="cart-layout">
@@ -154,7 +154,7 @@ export default function CartPage() {
             ) : <button className="button button-gold full" disabled>Loading live prices…</button>}
             <p><ShieldCheck /> Prices lock for 10 minutes at checkout.</p>
             {recovery && <Link className="button button-outline full" to={`/account?tab=orders&order=${encodeURIComponent(recovery.orderNumber)}`}>Review pending order</Link>}
-            {resumeError && <small className="form-message error">{resumeError}</small>}
+            {resumeError && <small role="alert" className="form-message error">{resumeError}</small>}
           </aside>
         </div>}
       </div></section>

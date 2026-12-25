@@ -1082,17 +1082,17 @@ function ShippingCheckout() {
           </label>
 
           {priceNotice && (
-            <div className="form-message price-refresh-message">
+            <div role="status" className="form-message price-refresh-message">
               <RefreshCw />
               {priceNotice}
             </div>
           )}
           {!settings.accepting_orders && (
-            <div className="form-message error">
+            <div role="alert" className="form-message error">
               Checkout is temporarily paused. Your cart will stay saved.
             </div>
           )}
-          {error && <div className="form-message error">{error}</div>}
+          {error && <div role="alert" className="form-message error">{error}</div>}
 
           <button
             className="button button-gold full large"

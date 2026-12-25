@@ -1,5 +1,5 @@
 import OfficeAddress from './OfficeAddress';
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { CheckCircle2, Menu, ShieldCheck, ShoppingCart, User, X } from "lucide-react";
 import { useCart } from "../state/CartContext";
@@ -26,6 +26,15 @@ export default function Layout() {
   const [search, setSearch] = useState("");
   const [announcement, setAnnouncement] = useState("");
   const location = useLocation();
+  const previousPath = useRef(location.pathname);
+  useLayoutEffect(() => {
+    const changed = previousPath.current !== location.pathname;
+    previousPath.current = location.pathname;
+    if (changed && !location.hash && location.pathname !== "/support" &&
+        !document.querySelector('#main-content :focus')) {
+      document.getElementById("main-content")?.focus({ preventScroll: true });
+    }
+  }, [location.pathname, location.hash]);
   const navigate = useNavigate();
   const shopLink = (label, query) => {
     const active = location.pathname === '/shop' && location.search === `?${query}`;
@@ -134,8 +143,11 @@ export default function Layout() {
         </nav>
       </header>
       {announcement && <div className="store-announcement" role="status"><span>{announcement}</span></div>}
+      <span className="sr-only" role="status" aria-atomic="true">
+        {lastAdded && `Added ${lastAdded.quantity} × ${lastAdded.productName} to cart. Cart quantity: ${count}.`}
+      </span>
       {lastAdded && (
-        <div className="cart-toast" key={lastAdded.id} role="status" aria-live="polite">
+        <div className="cart-toast" key={lastAdded.id}>
           {lastAdded.productImage ? <img className="cart-toast-image" src={lastAdded.productImage} alt="" /> : <CheckCircle2 />}
           <span>
             <b>Added to cart</b>
@@ -147,7 +159,7 @@ export default function Layout() {
           <Link to="/cart" onClick={clearLastAdded}>View cart</Link>
         </div>
       )}
-      <main id="main-content"><Outlet /></main>
+      <main id="main-content" tabIndex={-1}><Outlet /></main>
       <footer className="site-footer">
         <div className="container footer-grid">
           <div className="footer-brand">
@@ -158,7 +170,7 @@ export default function Layout() {
             </OfficeAddress>
           </div>
           <div><h4>Shop</h4><Link to="/shop?metal=gold">Gold</Link><Link to="/shop?metal=silver">Silver</Link><Link to="/shop?metal=platinum">Platinum</Link><Link to="/shop">All bullion</Link></div>
-          <div><h4>Customer care</h4><Link to="/support">Help center</Link><Link to="/shipping">Shipping & insurance</Link><Link to="/account?tab=orders">Order status</Link><a href="mailto:support@goldonthespot.com">Email support</a></div>
+          <div><h4>Customer care</h4><Link to="/support">Help center</Link><Link to="/shipping">Shipping & insurance</Link><Link to="/account?tab=orders">Order status</Link><a href="mailto:support@goldonthespot.com">Email support</a><a href="mailto:support@goldonthespot.com?subject=Website%20accessibility%20help">Accessibility help</a></div>
           <div><h4>Company</h4><Link to="/about">About us</Link><a href="/guides/index.html">Bullion buyer guides</a><Link to="/sell">Sell to us</Link><Link to="/terms">Terms of purchase</Link><Link to="/terms#cancellations-returns-and-refunds">Returns & refunds</Link><Link to="/privacy">Privacy & choices</Link></div>
         </div>
         <div className="container footer-bottom">

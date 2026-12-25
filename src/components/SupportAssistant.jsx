@@ -44,10 +44,15 @@ export default function SupportAssistant() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState([{ role: "assistant", text: "Hi—I’m the Gold Assistant. I can explain live pricing, products, payment, shipping, accounts, and order support.", links: [] }]);
+  const launcher = useRef(null);
+  const closeAssistant = () => {
+    setOpen(false);
+    launcher.current?.focus({ preventScroll: true });
+  };
   const logRef = useRef(null);
 
   useEffect(() => setOpen(false), [location.pathname]);
-  useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" }); }, [messages]);
+  useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); }, [messages]);
 
   const ask = async (value) => {
     const question = value.trim().slice(0, 800);
@@ -80,12 +85,14 @@ export default function SupportAssistant() {
   };
 
   return <>
-    <button className="assistant-launcher" onClick={() => setOpen((value) => !value)} aria-label={open ? "Close Gold Assistant" : "Open Gold Assistant"} aria-expanded={open}><Sparkles /><span>Ask Gold Assistant</span></button>
-    {open && <section className="assistant-panel" aria-label="Gold Assistant" role="dialog">
-      <header><span><Bot /><b>Gold Assistant</b><small>Product guidance • AI-assisted</small></span><button onClick={() => setOpen(false)} aria-label="Close assistant"><X /></button></header>
+    <button ref={launcher} className="assistant-launcher" onClick={() => setOpen((value) => !value)} aria-label={open ? "Close Gold Assistant" : "Ask Gold Assistant"} aria-expanded={open}><Sparkles /><span>Ask Gold Assistant</span></button>
+    {open && <section className="assistant-panel" aria-label="Gold Assistant" role="dialog" onKeyDown={(event) => {
+        if (event.key === "Escape") closeAssistant();
+      }}>
+      <header><span><Bot /><b>Gold Assistant</b><small>Product guidance • AI-assisted</small></span><button autoFocus onClick={closeAssistant} aria-label="Close assistant"><X /></button></header>
       <div className="assistant-log" ref={logRef} aria-live="polite">{messages.map((message, index) => <div className={`assistant-message ${message.role}${message.pending ? " pending" : ""}`} key={message.id || `${message.role}-${index}`}><p>{message.text}</p>{message.links?.length > 0 && <div>{message.links.map((link) => <Link key={`${link.to}-${link.label}`} to={link.to}>{link.label} →</Link>)}</div>}</div>)}</div>
       {messages.length === 1 && <div className="assistant-prompts">{prompts.map((prompt) => <button key={prompt} onClick={() => ask(prompt)}>{prompt}</button>)}</div>}
-      <form onSubmit={(event) => { event.preventDefault(); ask(input); }}><input value={input} onChange={(event) => setInput(event.target.value)} maxLength="800" placeholder="Ask a detailed product or order question…" aria-label="Ask Gold Assistant" disabled={busy} /><button disabled={busy || !input.trim()} aria-label="Send question"><Send /></button></form>
+      <form onSubmit={(event) => { event.preventDefault(); ask(input); }}><input value={input} onChange={(event) => setInput(event.target.value)} maxLength="800" placeholder="Ask a detailed product or order question…" aria-label="Ask Gold Assistant" readOnly={busy} /><button disabled={busy || !input.trim()} aria-label="Send question"><Send /></button></form>
       <footer>Never share passwords, verification codes, card numbers, or bank credentials in chat. <Link to="/privacy#assistant-and-support-conversations">How chat information is used</Link>.</footer>
     </section>}
   </>;

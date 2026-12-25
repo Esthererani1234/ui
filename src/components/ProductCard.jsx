@@ -20,7 +20,7 @@ export default function ProductCard({ product, spot }) {
     <article className="product-card">
       {product.badge && <span className="product-badge">{product.badge}</span>}
       <Link
-        className="product-image"
+        className="product-image" aria-label={`View ${product.name}`}
         to={`/product/${product.slug}`}
         onClick={() =>
           trackEvent("listing_click", {
@@ -77,6 +77,7 @@ export default function ProductCard({ product, spot }) {
         </div>
         <button
           className={`add-button${wasJustAdded ? " added" : ""}`}
+          aria-label={`${wasJustAdded ? "Added to cart" : isAtLimit ? "Maximum in cart" : "Add to cart"}: ${product.name}`}
           disabled={!product.inventory_count || price == null || isAtLimit}
           onClick={() => add(product)}
         >

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import {
@@ -127,6 +127,13 @@ export default function ShopPage() {
 
   const hasFilters =
     metal !== "all" || category !== "all" || featured || Boolean(query);
+  const grid = useRef(null);
+  const nextIndex = useRef(null);
+  useEffect(() => {
+    if (nextIndex.current === null) return;
+    grid.current?.children[nextIndex.current]?.querySelector("a")?.focus();
+    nextIndex.current = null;
+  }, [visibleCount]);
   const visibleProducts = filtered.slice(0, visibleCount);
 
   return (
@@ -150,7 +157,7 @@ export default function ShopPage() {
             <button
               type="button"
               onClick={() => setFiltersOpen((open) => !open)}
-              aria-expanded={filtersOpen}
+              aria-controls="catalog-filters" aria-expanded={filtersOpen}
             >
               <SlidersHorizontal /> Filters
               {hasFilters && <b>Active</b>}
@@ -158,7 +165,7 @@ export default function ShopPage() {
             </button>
           </div>
           <div className="shop-layout">
-            <aside className={`filters${filtersOpen ? " open" : ""}`}>
+            <aside id="catalog-filters" aria-label="Filter products" className={`filters${filtersOpen ? " open" : ""}`}>
               <h3>
                 <SlidersHorizontal size={18} /> Filters
               </h3>
@@ -210,7 +217,7 @@ export default function ShopPage() {
             </aside>
             <div className="shop-results">
               <div className="results-bar">
-                <div>
+                <div role="status" aria-atomic="true">
                   <b>{loading ? "Loading" : filtered.length} products</b>
                   {query && <span> matching “{query}”</span>}
                 </div>
@@ -247,7 +254,7 @@ export default function ShopPage() {
                 <div className="catalog-loading">Loading secure catalog…</div>
               ) : filtered.length ? (
                 <>
-                  <div className="product-grid three">
+                  <div ref={grid} className="product-grid three">
                     {visibleProducts.map((product) => (
                       <ProductCard
                         key={product.id}
@@ -259,9 +266,10 @@ export default function ShopPage() {
                   {visibleCount < filtered.length && (
                     <button
                       className="button button-outline catalog-load-more"
-                      onClick={() =>
-                        setVisibleCount((count) => count + PAGE_SIZE)
-                      }
+                      onClick={(event) => {
+                        if (event.detail === 0) nextIndex.current = visibleCount;
+                        setVisibleCount((count) => count + PAGE_SIZE);
+                      }}
                     >
                       Show more products
                     </button>

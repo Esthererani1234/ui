@@ -33,3 +33,20 @@
 @media(max-width:360px) {
   .store-nav .nav-inner a, .store-nav .nav-inner .sell-nav { font-size:11px; }
 }
+
+/* Two-tone keyboard focus remains visible on navy, white and gold. */
+.app-shell :is(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible {
+  outline: 3px solid #074e92 !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px white, 0 0 0 6px white !important;
+}
+.app-shell :focus-visible, #main-content { scroll-margin-top: min(12rem, 35vh); }
+#main-content:focus { outline: none; }
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *, .app-shell *::before, .app-shell *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

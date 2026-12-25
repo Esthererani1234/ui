@@ -145,7 +145,7 @@ const CardFields = forwardRef(function CardFields({ amount, email }, ref) {
 function FulfillmentChoice({pickup=false}) {
   return <nav className="fulfillment-choice" aria-label="Delivery or pickup">
     <strong>How would you like to receive your items?</strong>
-    <div>{[[false,'Delivery','Ship to your address'],[true,'Pickup','Madison Avenue office · By appointment']].map(([value,label,hint])=><Link key={label} to={value?'/checkout?fulfillment=pickup':'/checkout'} aria-current={pickup===value?'page':undefined}><b>{label}</b><small>{hint}</small></Link>)}</div>
+    <div>{[[false,'Delivery','Ship to your address'],[true,'Pickup','W 46th Street office · By appointment']].map(([value,label,hint])=><Link key={label} to={value?'/checkout?fulfillment=pickup':'/checkout'} aria-current={pickup===value?'page':undefined}><b>{label}</b><small>{hint}</small></Link>)}</div>
     <p><b>Pickup address:</b> {officeAddress.join(', ')}</p>
   </nav>;
 }

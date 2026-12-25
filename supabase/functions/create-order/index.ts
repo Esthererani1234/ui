@@ -138,7 +138,7 @@ Deno.serve(async (request: Request) => {
     if(body.fulfillment!==undefined && body.fulfillment!=="pickup")return json(request,{error:"Invalid fulfillment method."},400);
     if(body.fulfillment==="pickup"){
       if(typeof body.pickup_name!=="string" || !body.pickup_name.trim() || body.pickup_name.length>120)return json(request,{error:"Enter a valid pickup name."},400);
-      body.shipping={address_line_1:"149 Madison Avenue",address_line_2:"Floor 6, Room 614",city:"New York",state:"NY",postal_code:"10016",country:"US",fulfillment:"pickup",pickup_name:body.pickup_name.trim()};
+      body.shipping={address_line_1:"2 W 46th Street",address_line_2:"Suite 900",city:"New York",state:"NY",postal_code:"10036",country:"US",fulfillment:"pickup",pickup_name:body.pickup_name.trim()};
     }
     const address = body.shipping as Record<string, unknown>;
     const details = body.contact as Record<string, unknown>;

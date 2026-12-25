@@ -1,6 +1,6 @@
 // Shared by the Node admin API and Deno email worker. No browser imports.
 export const EMAIL_EVENTS = {
-  pickup_ready:['Ready for office pickup','Your order is ready for pickup.','We’ll call the phone number on your order to arrange handoff. Please wait for a confirmed time before visiting 149 Madison Avenue, Floor 6, Room 614, New York, NY 10016.'],
+  pickup_ready:['Ready for office pickup','Your order is ready for pickup.','We’ll call the phone number on your order to arrange handoff. Please wait for a confirmed time before visiting 2 W 46th Street, Suite 900, New York, NY 10036.'],
   placed: ['Order received', 'We have your order.', 'Thank you for choosing Gold On The Spot. Your order has been recorded. Payment must be confirmed before fulfillment begins.'],
   awaiting_payment: ['Awaiting payment', 'Your order is awaiting payment.', 'Open your order to review the payment instructions and deadline. We will email you again once payment is confirmed.'],
   wire_instructions: ['Order received — Wire payment instructions', 'Thank you. We received your order.', 'Please send a bank wire for the exact USD amount below and include your payment reference. Do not send an ACH transfer. Your payment is still awaiting confirmation.'],
